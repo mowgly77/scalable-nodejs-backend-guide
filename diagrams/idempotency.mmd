@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant MW as Idempotency middleware
+  participant S as idempotency_keys
+  participant H as Controller · Service
+
+  C->>MW: POST /tasks · Idempotency-Key k1
+  MW->>S: insert user:k1 + fingerprint
+  S-->>MW: inserted · key reserved
+  MW->>H: run the request
+  H-->>MW: 201 Created
+  MW->>S: store status + body
+  MW--xC: response lost on the network
+
+  C->>MW: retry · same key, same body
+  MW->>S: insert user:k1
+  S-->>MW: duplicate key · existing record
+  alt response stored, same body
+    MW-->>C: 201 · stored body · Idempotent-Replayed
+  else first request still running
+    MW-->>C: 409 · retry later
+  else different body
+    MW-->>C: 422 · key reused
+  end

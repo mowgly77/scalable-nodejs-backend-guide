@@ -1,0 +1,21 @@
+flowchart TB
+  Clients(["Web and mobile clients"])
+  LB["Load balancer<br/>TLS · routes only to instances whose /health/ready is 200"]
+
+  subgraph Compute["Same image, two entry points"]
+    Api["API instances × N<br/>node dist/server.js<br/>stateless · scale on CPU and latency"]
+    Worker["Worker instances × M<br/>node dist/worker.js<br/>scale on outbox backlog"]
+  end
+
+  subgraph Data["Data tier"]
+    Mongo[("MongoDB replica set<br/>tasks · outbox · idempotency_keys")]
+    Redis[("Redis · optional<br/>shared rate limits and cache")]
+  end
+
+  Providers["Email · Slack · other providers"]
+
+  Clients --> LB --> Api
+  Api -- "N × maxPoolSize connections" --> Mongo
+  Api -. "when you outgrow per-instance state" .-> Redis
+  Worker -- "atomic claims" --> Mongo
+  Worker -- "HTTPS · timeouts · retries" --> Providers

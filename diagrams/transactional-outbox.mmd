@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  participant API as API · TaskService
+  participant DB as MongoDB
+  participant R as Worker · OutboxRelay
+  participant H as onTaskAssigned
+  participant P as Email · Slack
+
+  rect rgba(214, 163, 36, 0.12)
+    Note over API,DB: One transaction
+    API->>DB: update task (version check)
+    API->>DB: insert outbox event · pending
+    API->>DB: commit
+  end
+  Note over API: 200 to the client.<br/>No email sent yet.
+
+  R->>DB: claim next event · lease 30 s
+  DB-->>R: task.assigned
+  R->>H: deliver(event)
+  H->>P: send · idempotency key = event id
+  alt delivered
+    R->>DB: mark done
+  else provider failed
+    R->>DB: back to pending · retry after backoff
+  end
+  Note over R,DB: Worker crashed? The lease expires<br/>and another worker claims the event.

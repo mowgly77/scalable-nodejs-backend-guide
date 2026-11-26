@@ -1,0 +1,17 @@
+stateDiagram-v2
+  direction LR
+  [*] --> todo: create
+  todo --> in_progress: start
+  todo --> canceled: cancel
+  in_progress --> todo: put back
+  in_progress --> in_review: request review
+  in_progress --> canceled: cancel
+  in_review --> in_progress: changes requested
+  in_review --> done: approve
+  canceled --> todo: reopen
+  done --> [*]
+
+  note right of done
+    Final state
+    Any other move: 422
+  end note

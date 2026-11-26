@@ -1,0 +1,26 @@
+flowchart TB
+  Root{{"Composition root · container.ts<br/>the only file that picks concrete classes"}}
+
+  subgraph Http["HTTP adapter · knows Express"]
+    Controller["Routes · middleware · controller<br/>validation, status codes, ETag, idempotency"]
+  end
+
+  subgraph App["Application · use cases"]
+    Service["TaskService"]
+    Ports["Ports (interfaces)<br/>TaskRepository · WorkspaceAccess · ProjectLookup<br/>EventPublisher · TransactionRunner"]
+  end
+
+  subgraph Domain["Domain · depends on nothing"]
+    Entity["Task entity<br/>workflow rules · DomainError"]
+  end
+
+  subgraph Infra["Infrastructure adapters · know Mongoose and providers"]
+    Adapters["MongoTaskRepository · OutboxEventPublisher<br/>MongoTransactionRunner · CachedWorkspaceAccess"]
+  end
+
+  Root -. "creates and injects" .-> Controller
+  Root -. "creates and injects" .-> Adapters
+  Controller -- "calls" --> Service
+  Service -- "uses" --> Entity
+  Service -- "depends on" --> Ports
+  Adapters -- "implement" --> Ports

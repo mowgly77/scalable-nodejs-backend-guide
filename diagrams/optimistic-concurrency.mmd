@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant A as Client A
+  participant B as Client B
+  participant API as Express API
+  participant DB as MongoDB
+
+  A->>API: GET /tasks/42
+  API-->>A: 200 · ETag "1"
+  B->>API: GET /tasks/42
+  API-->>B: 200 · ETag "1"
+
+  A->>API: PATCH /tasks/42 · If-Match "1"
+  API->>DB: update where version = 1 · $inc version
+  DB-->>API: saved · version 2
+  API-->>A: 200 · ETag "2"
+
+  B->>API: PATCH /tasks/42 · If-Match "1"
+  API->>DB: update where version = 1
+  DB-->>API: no match · version is 2
+  API-->>B: 412 Precondition Failed
+  Note over A,B: B reloads the task and re-applies the change.<br/>Nobody's edit is silently lost.
